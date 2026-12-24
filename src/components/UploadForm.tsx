@@ -1,130 +1,106 @@
 import { useState } from "react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "../../@/components/ui/accordion";
 
-type CharData = {
-  char: string;
-  count: number;
-  freq: number;
-};
+import CharacterAnalisys from "./characterAnalysis/CharacterAnalisys";
+import BigramAnalisys from "./ngramAnalisys/BigramAnalysis";
+import TrigramAnalisys from "./ngramAnalisys/TrigramAnalysis";
+import NgramAnalisys from "./ngramAnalisys/N-gramAnalysis";
+import SatisticalAnalysis from "./statisticalAnalisys/SatisticalAnalysis";
+import {
+  STD_ENGLISH_ASCII_FREQ,
+  STD_FRENCH_ASCII_FREQ,
+  STD_POLISH_ASCII_FREQ,
+  STD_GERMAN_ASCII_FREQ,
+  STD_SPANISH_ASCII_FREQ,
+} from "../utils/STD_ASCII_FREQ";
+import EncryptCaesar from "./cipherCaesar/encryptCaesar";
+import DecryptCaesar from "./cipherCaesar/decryptCaesar";
+import InputLanguageDistribution from "./inputLanguageDistribution";
 
-type CharCount = {
-  [key: number]: CharData;
-};
+type Language = "english" | "polish" | "german" | "french" | "spanish";
 
 function UploadForm() {
-  const [fileContent, setFileContent] = useState<string>("");
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>("english");
+  const [text, setText] = useState<string>("");
+  const [textUpperCase, setTextUpperCase] = useState<string>("");
+  const [textUpperCaseOnly, setTextUpperCaseOnly] = useState<string>("");
 
-  const alfabet = [
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "H",
-    "I",
-    "J",
-    "K",
-    "L",
-    "M",
-    "N",
-    "O",
-    "P",
-    "Q",
-    "R",
-    "S",
-    "T",
-    "U",
-    "V",
-    "W",
-    "X",
-    "Y",
-    "Z",
-    "0",
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    ".",
-    ",",
-    ";",
-    ":",
-    "!",
-    "?",
-    '"',
-    "@",
-    "#",
-    "$",
-    "%",
-    "^",
-    "&",
-    "*",
-    "_",
-    "(",
-    ")",
-    "[",
-    "]",
-    "{",
-    "}",
-    "\\",
-    "|",
-    "/",
-    "<",
-    ">",
-    "+",
-    "-",
-    "=",
-  ];
-  const T: { [key: number]: string } = {};
-  for (let i = 0; i < alfabet.length; i++) {
-    T[alfabet[i].charCodeAt(0)] = alfabet[i];
-  }
+  const [encryptedTextCaesarCipher, setEncryptedTextCaesarCipher] =
+    useState("");
+  const [_decryptedTextCaesarCipher, setDecryptedTextCaesarCipher] =
+    useState("");
 
-  // Function to analyze the text and count character occurrences
-  // Returns an object where keys are character codes and values are their counts
-  // Example: { 65: 3, 66: 2 } means 'A' appeared 3 times and 'B' appeared 2 times
-  // This function can be used to analyze the content of the uploaded file
-  // It iterates through each character in the text, gets its character code, and updates the count in the charCount object
-  //{65: 3, char: 'A', count: 3, freq: 0.3}
+  const normalizedText = (language: string) => {
+    switch (language) {
+      case "english":
+        return text.toUpperCase().replace(/[^A-Z]/g, "");
+      case "polish":
+        return text
+          .replace(/[łŁ]/g, "L") // Ł nie rozkłada się w Unicode NFD, więc zamieniamy je ręcznie
+          .normalize("NFD") // Rozbija pozostałe znaki (np. 'Ś' -> 'S' + ogonek/akcent)
+          .replace(/[\u0300-\u036f]/g, "") // Usuwa znaki diakrytyczne
+          .toUpperCase()
+          .replace(/[^A-Z]/g, "");
 
-  // function textAnalyzer(text: string): { [key: number]: number } {
-  //   const charCount: { [key: number]: number } = {};
-  //   for (let i = 0; i < text.length; i++) {
-  //     const charCode = text.charCodeAt(i);
-  //     charCount[charCode] = (charCount[charCode] || 0) + 1;
-  //   }
-  //   return charCount;
-  // }
+      case "german":
+        return text
+          .replace(/[łŁ]/g, "L") // Ł nie rozkłada się w Unicode NFD, więc zamieniamy je ręcznie
+          .normalize("NFD") // Rozbija pozostałe znaki (np. 'Ś' -> 'S' + ogonek/akcent)
+          .replace(/[\u0300-\u036f]/g, "") // Usuwa znaki diakrytyczne
+          .toUpperCase()
+          .replace(/[^A-Z]/g, "");
 
-  function textAnalyzer(text: string): CharCount {
-    const charCount: CharCount = {};
+      case "french":
+        return text
+          .replace(/[łŁ]/g, "L") // Ł nie rozkłada się w Unicode NFD, więc zamieniamy je ręcznie
+          .normalize("NFD") // Rozbija pozostałe znaki (np. 'Ś' -> 'S' + ogonek/akcent)
+          .replace(/[\u0300-\u036f]/g, "") // Usuwa znaki diakrytyczne
+          .toUpperCase()
+          .replace(/[^A-Z]/g, "");
+      case "spanish":
+        return text
+          .replace(/[łŁ]/g, "L") // Ł nie rozkłada się w Unicode NFD, więc zamieniamy je ręcznie
+          .normalize("NFD") // Rozbija pozostałe znaki (np. 'Ś' -> 'S' + ogonek/akcent)
+          .replace(/[\u0300-\u036f]/g, "") // Usuwa znaki diakrytyczne
+          .toUpperCase()
+          .replace(/[^A-Z]/g, "");
 
-    for (let i = 0; i < text.length; i++) {
-      const charCode = text.charCodeAt(i);
-      const char = text[i];
-
-      if (!charCount[charCode]) {
-        charCount[charCode] = {
-          char: char,
-          count: 0,
-          freq: 0,
-        };
-      }
-
-      charCount[charCode].count++;
+      default:
+        return text.toUpperCase().replace(/[^A-Z]/g, "");
     }
+  };
 
-    // Obliczenie częstotliwości występowania
-    for (const key in charCount) {
-      charCount[key].freq = charCount[key].count / text.length;
-    }
+  const languageProfiles = {
+    english: "STD_ENGLISH_ASCII_FREQ",
+    french: STD_FRENCH_ASCII_FREQ,
+    polish: STD_POLISH_ASCII_FREQ,
+    german: STD_GERMAN_ASCII_FREQ,
+    spanish: STD_SPANISH_ASCII_FREQ,
+  } as const;
 
-    return charCount;
+  const STD_ASCII_FREQ_Distributions: Record<string, Record<string, number>> = {
+    english: STD_ENGLISH_ASCII_FREQ,
+    french: STD_FRENCH_ASCII_FREQ,
+    polish: STD_POLISH_ASCII_FREQ,
+    german: STD_GERMAN_ASCII_FREQ,
+    spanish: STD_SPANISH_ASCII_FREQ,
+  };
+
+  const toUpperCase = (text: string) => {
+    return text.toUpperCase();
+  };
+
+  const bigramCount: Record<string, number> = {};
+
+  for (let i = 0; i < text.length - 1; i++) {
+    const bigram = text.slice(i, i + 2);
+
+    bigramCount[bigram] = (bigramCount[bigram] || 0) + 1;
   }
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,147 +111,403 @@ function UploadForm() {
     const reader = new FileReader();
 
     reader.onload = () => {
-      setFileContent(reader.result as string);
+      setText(reader.result as string);
+      setTextUpperCase(toUpperCase(reader.result as string));
+      setTextUpperCaseOnly(
+        toUpperCase(reader.result as string).replace(/\s+/g, ""),
+      );
     };
 
     reader.readAsText(file);
   };
 
+  const handleTextAreaChange = (
+    event: React.ChangeEvent<HTMLTextAreaElement>,
+  ) => {
+    setText(event.target.value);
+    setTextUpperCase(toUpperCase(event.target.value));
+    setTextUpperCaseOnly(toUpperCase(event.target.value).replace(/\s+/g, ""));
+  };
+
   return (
-    <div className="w-full space-y-6 rounded border border-neutral-400 bg-neutral-300 p-5 text-neutral-200 shadow-xl">
+    <div className="w-full space-y-3 border border-neutral-700 bg-neutral-900 p-4 text-neutral-200">
       {/* File upload */}
-      <section className="rounded-md border border-neutral-400 bg-neutral-200 p-4">
-        <div className="mb-3 flex items-center gap-2">
-          <span className="text-xl">📄</span>
-          <h3 className="font-semibold text-neutral-900">Text file import</h3>
-        </div>
+      <section className="space-y-3 border border-neutral-700 bg-neutral-800 p-4">
+        <h3 className="border-b border-neutral-700 pb-3 text-sm font-semibold uppercase tracking-widest text-neutral-100">
+          Text input
+        </h3>
 
         <input
           type="file"
           accept=".txt,text/plain"
           onChange={handleFileChange}
-          className="block w-full cursor-pointer rounded-md border border-neutral-600 bg-neutral-900 text-sm text-neutral-300
+          className="block w-full cursor-pointer border border-neutral-600 bg-neutral-950 text-sm text-neutral-300
         file:mr-4 file:cursor-pointer file:border-0
-        file:bg-neutral-600 file:px-4 file:py-2.5
-        file:font-medium file:text-white
-        hover:file:bg-neutral-500"
+        file:bg-neutral-700 file:px-4 file:py-2.5
+        file:text-sm file:font-medium file:text-neutral-100
+        hover:file:bg-neutral-600"
         />
-      </section>
-
-      {/* Text preview */}
-      <section className="space-y-3">
-        <h3 className="border-b border-neutral-700 pb-2 text-sm font-semibold uppercase tracking-wider text-neutral-900">
-          Source text
-        </h3>
 
         <textarea
-          value={fileContent}
-          readOnly
-          rows={10}
-          className="w-full resize-y rounded-md border border-neutral-700 bg-neutral-200 p-4 font-mono text-sm leading-relaxed text-neutral-800 outline-none focus:border-neutral-500"
+          //value={text}
+          value={text}
+          onChange={handleTextAreaChange}
+          placeholder="Type/Paste your text here or upload a .txt file"
+          rows={6}
+          className="w-full resize-y border border-neutral-700 bg-neutral-950 p-4 font-mono text-sm leading-relaxed text-neutral-200 outline-none placeholder:text-neutral-600 focus:border-neutral-400"
         />
+
+        
       </section>
 
-      {/* Data panels */}
-      <section className="space-y-3">
-        <h3 className="border-b border-neutral-700 pb-2 text-sm font-semibold uppercase tracking-wider text-neutral-900">
-          Data structures
-        </h3>
+      {/* Analysis sections */}
+      <div className="space-y-1">
+        {/* 0. Source text */}
+        <Accordion defaultValue={[""]}>
+          <AccordionItem value="item-0">
+            <AccordionTrigger className="border border-neutral-700 bg-neutral-800 px-4 py-3 hover:bg-neutral-750">
+              <section className="space-y-2 text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                  SOURCE TEXT
+                </h3>
+                <p className="max-w-3xl text-xs leading-relaxed text-neutral-400">
+                  Character frequency, relative frequency, ranking, unique
+                  characters. Count the occurrences of each character in the
+                  text.
+                </p>
+              </section>
+            </AccordionTrigger>
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {/* <div className="space-y-2 rounded border border-neutral-700 bg-neutral-200 p-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
-              Character table
-            </h4>
-            <textarea
-              value={Object.values(T).join("\n")}
-              readOnly
-              rows={10}
-              className="w-full resize-y rounded-md border border-neutral-700 bg-neutral-950 p-3 font-mono text-xs text-emerald-300 outline-none"
-            />
-          </div>
+            <AccordionContent className="border-x border-b border-neutral-70０ bg-neutral-95０ p-4">
+              <CharacterAnalisys title="Character Analysis" text={text} />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
 
-          <div className="space-y-2 rounded-md border border-neutral-700 bg-neutral-800 p-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
-              Table object
-            </h4>
-            <textarea
-              value={JSON.stringify(T, null, 2)}
-              readOnly
-              rows={10}
-              className="w-full resize-y rounded-md border border-neutral-700 bg-neutral-950 p-3 font-mono text-xs text-sky-300 outline-none"
-            />
-          </div>
+        {/* 1. Character analysis */}
+        <Accordion defaultValue={[]}>
+          <AccordionItem value="item-1">
+            <AccordionTrigger className="border border-neutral-700 bg-neutral-800 px-4 py-3 hover:bg-neutral-750">
+              <section className="space-y-2 text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                  1. Character analysis
+                </h3>
+                <p className="max-w-3xl text-xs leading-relaxed text-neutral-400">
+                  Character frequency, relative frequency, ranking and unique
+                  characters. Identify the most frequently used characters and
+                  patterns in the text.
+                </p>
+              </section>
+            </AccordionTrigger>
 
-          <div className="space-y-2 rounded-md border border-neutral-700 bg-neutral-800 p-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
-              Analysis JSON
-            </h4>
-            <textarea
-              value={JSON.stringify(textAnalyzer(fileContent), null, 2)}
-              readOnly
-              rows={10}
-              className="w-full resize-y rounded-md border border-neutral-700 bg-neutral-950 p-3 font-mono text-xs text-amber-300 outline-none"
-            />
-          </div> */}
-        </div>
-      </section>
+            <AccordionContent className="border-x border-b border-neutral-700 bg-neutral-950 p-4">
+              {/* Normalized */}
+              <div className="space-y-3 border-b border-neutral-800 pb-5">
+                <Accordion defaultValue={[]}>
+                  <AccordionItem value="item-1-1">
+                    <AccordionTrigger className="border border-neutral-700 bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
+                      <h3 className="text-xs font-semibold uppercase tracking-widest text-neutral-300">
+                        1.1 Normalized text: {languageProfiles["english"]}{" "}
+                        DISTRIBUTION
+                      </h3>
+                    </AccordionTrigger>
 
-      {/* Character analysis */}
-      <section className="space-y-4 rounded-md border border-neutral-700 bg-neutral-700 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold text-neutral-100">
-            Character Analysis
-          </h3>
+                    <AccordionContent className="border border-neutral-800 bg-neutral-950 p-3">
+                      <textarea
+                        value={normalizedText(selectedLanguage)}
+                        readOnly
+                        placeholder="Normalized text"
+                        rows={10}
+                        className="w-full resize-y border border-neutral-700 bg-neutral-900 p-4 font-mono text-sm leading-relaxed text-neutral-300 outline-none focus:border-neutral-500"
+                      />
+                      <CharacterAnalisys
+                        title={`Normalized ${selectedLanguage} ${languageProfiles[selectedLanguage]}`}
+                        text={normalizedText(selectedLanguage)}
+                        distribution={STD_POLISH_ASCII_FREQ}
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </div>
 
-          <div className="rounded-md border border-neutral-500/30 bg-neutral-950 px-4 py-2">
-            <span className="text-xs text-neutral-200">Total characters</span>
-            <div className="text-xl font-bold tabular-nums text-neutral-400">
-              {fileContent.length.toLocaleString()}
-            </div>
-          </div>
-        </div>
+              {/* Uppercase only */}
+              <div className="space-y-3 pt-5">
+                <Accordion defaultValue={[]}>
+                  <AccordionItem value="item-1-2">
+                    <AccordionTrigger className="border border-neutral-700 bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
+                      <h3 className="text-xs font-semibold uppercase tracking-widest text-neutral-300">
+                        1.2 Uppercase only text
+                      </h3>
+                    </AccordionTrigger>
 
-        <div className="overflow-x-auto rounded-md border border-neutral-800">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="bg-neutral-800 text-left text-xs uppercase tracking-wider text-neutral-400">
-                <th className="px-4 py-3">Character</th>
-                <th className="px-4 py-3 text-center">Count</th>
-                <th className="px-4 py-3 text-right">Frequency</th>
-              </tr>
-            </thead>
+                    <AccordionContent className="border border-neutral-800 bg-neutral-950 p-3">
+                      <textarea
+                        value={textUpperCaseOnly}
+                        readOnly
+                        placeholder="Uppercase text without spaces"
+                        rows={10}
+                        className="w-full resize-y border border-neutral-700 bg-neutral-900 p-4 font-mono text-sm leading-relaxed text-neutral-300 outline-none focus:border-neutral-500"
+                      />
+                      <CharacterAnalisys
+                        title="Character Analysis Uppercase Only"
+                        text={textUpperCaseOnly}
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </div>
 
-            <tbody>
-              {Object.entries(textAnalyzer(fileContent)).map(
-                ([charCode, data]) => (
-                  <tr
-                    key={charCode}
-                    className="border-t border-neutral-800 transition-colors hover:bg-neutral-600/50"
-                  >
-                    <td className="px-4 py-3 font-mono font-semibold text-green-300">
-                      "{data.char}"
-                    </td>
+              {/* Uppercase */}
+              <div className="space-y-3 border-b border-neutral-800 pb-5">
+                <Accordion defaultValue={[]}>
+                  <AccordionItem value="item-1-3">
+                    <AccordionTrigger className="border border-neutral-700 bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
+                      <h3 className="text-xs font-semibold uppercase tracking-widest text-neutral-300">
+                        1.3 Uppercase text
+                      </h3>
+                    </AccordionTrigger>
 
-                    <td className="px-4 py-3 text-center tabular-nums text-neutral-300">
-                      {data.count}
-                    </td>
+                    <AccordionContent className="border border-neutral-800 bg-neutral-950 p-3">
+                      <textarea
+                        value={textUpperCase}
+                        readOnly
+                        placeholder="Uppercase text"
+                        rows={10}
+                        className="w-full resize-y border border-neutral-700 bg-neutral-900 p-4 font-mono text-sm leading-relaxed text-neutral-300 outline-none focus:border-neutral-500"
+                      />
+                      <CharacterAnalisys
+                        title="Character Analysis Uppercase"
+                        text={textUpperCase}
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
 
-                    <td className="px-4 py-3 text-right">
-                      <span className="font-mono tabular-nums text-amber-400">
-                        {data.freq.toFixed(2)}
-                      </span>
-                      <span className="ml-2 text-xs text-neutral-400">
-                        /{(data.freq * 100).toFixed(1)}%
-                      </span>
-                    </td>
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+        {/* 2. N-gram */}
+        <Accordion defaultValue={[]}>
+          <AccordionItem value="item-2">
+            <AccordionTrigger className="border border-neutral-700 bg-neutral-800 px-4 py-3 hover:bg-neutral-750">
+              <section className="space-y-2 text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                  2. N-gram analysis
+                </h3>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  Bigrams, trigrams, sequence repeatability and intervals
+                  between occurrences. Normalize the text to uppercase and
+                  remove non-alphabetic characters for analysis. Calculate the
+                  chi-square statistic to compare the observed character
+                  frequencies with the expected frequencies based on standard
+                  ENGLISH letter distribution.
+                </p>
+              </section>
+            </AccordionTrigger>
+            <AccordionContent className="border-x border-b border-neutral-700 bg-neutral-950 p-4">
+              <div className="space-y-3 border-b border-neutral-800 pb-5">
+                <Accordion defaultValue={[]}>
+                  <AccordionItem value="item-2-1">
+                    <AccordionTrigger className="border border-neutral-700 bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
+                      <h3 className="text-xs font-semibold uppercase tracking-widest text-neutral-300">
+                        2.1 Bigram analysis
+                      </h3>
+                    </AccordionTrigger>
+
+                    <AccordionContent className="border border-neutral-800 bg-neutral-950 p-3">
+                      <BigramAnalisys
+                        title="Bigram Analysis"
+                        text={normalizedText(selectedLanguage)}
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </div>
+
+              <div className="space-y-3 border-b border-neutral-800 pb-5">
+                <Accordion defaultValue={[]}>
+                  <AccordionItem value="item-2-2">
+                    <AccordionTrigger className="border border-neutral-700 bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
+                      <h3 className="text-xs font-semibold uppercase tracking-widest text-neutral-300">
+                        2.2 Trigram analysis
+                      </h3>
+                    </AccordionTrigger>
+
+                    <AccordionContent className="border border-neutral-800 bg-neutral-950 p-3">
+                      <TrigramAnalisys
+                        title="Trigram Analysis"
+                        text={normalizedText(selectedLanguage)}
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </div>
+
+              <div className="space-y-3 border-b border-neutral-800 pb-5">
+                <Accordion defaultValue={[]}>
+                  <AccordionItem value="item-2-1">
+                    <AccordionTrigger className="border border-neutral-700 bg-neutral-900 px-4 py-3 hover:bg-neutral-800">
+                      <h3 className="text-xs font-semibold uppercase tracking-widest text-neutral-300">
+                        2.1 N-gram analysis
+                      </h3>
+                    </AccordionTrigger>
+
+                    <AccordionContent className="border border-neutral-800 bg-neutral-950 p-3">
+                      <NgramAnalisys
+                        title="N-gram Analysis"
+                        text={normalizedText(selectedLanguage)}
+                      />
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+
+        {/* 3. Statistics */}
+        <Accordion defaultValue={[]}>
+          <AccordionItem value="item-3">
+            <AccordionTrigger className="border border-neutral-700 bg-neutral-800 px-4 py-3 hover:bg-neutral-750">
+              <section className="space-y-2 text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                  3. Statistical analysis
+                </h3>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  Entropy, Index of Coincidence, chi-square.
+                </p>
+              </section>
+            </AccordionTrigger>
+            <AccordionContent className="border-x border-b border-neutral-700 bg-neutral-950 p-4">
+              <SatisticalAnalysis
+                title="Statistical Analysis"
+                text={normalizedText(selectedLanguage)}
+                language={selectedLanguage}
+                distributions={STD_ASCII_FREQ_Distributions}
+              />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+
+        {/* 4. Structure */}
+        <Accordion defaultValue={[]}>
+          <AccordionItem value="item-4">
+            <AccordionTrigger className="border border-neutral-700 bg-neutral-800 px-4 py-3 hover:bg-neutral-750">
+              <section className="space-y-2 text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                  4. Structural analysis
+                </h3>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  Word length, sentence length, paragraph length, punctuation
+                  and capitalization patterns.
+                </p>
+              </section>
+            </AccordionTrigger>
+            <AccordionContent className="border-x border-b border-neutral-700 bg-neutral-950 p-4" />
+          </AccordionItem>
+        </Accordion>
+
+        {/* 5. Caesar Cipher */}
+        <Accordion defaultValue={[]}>
+          <AccordionItem value="item-3-1">
+            <AccordionTrigger className="border border-neutral-700 bg-neutral-800 px-4 py-3 hover:bg-neutral-750">
+              <section className="space-y-2 text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                  5. Caesar Cipher encryption/decryption/analisys
+                </h3>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  Cipher identification, shifts, key length and columnar
+                  distributions.
+                </p>
+              </section>
+            </AccordionTrigger>
+            <AccordionContent className="border-x border-b border-neutral-700 bg-neutral-950 p-4">
+              <div className="space-y-3 border-b border-neutral-800 pb-5">
+                <section className="space-y-2 text-left">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                    5.1 Caesar Cipher - Encryption
+                  </h3>
+                  <EncryptCaesar
+                    title="Caesar Cipher encryption"
+                    text={normalizedText(selectedLanguage)}
+                    distribution={
+                      STD_ASCII_FREQ_Distributions[selectedLanguage]
+                    }
+                    onEncrypt={setEncryptedTextCaesarCipher}
+                  ></EncryptCaesar>
+                </section>
+                <section className="space-y-2 text-left">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                    5.2 Caesar Cipher - Decryption
+                  </h3>
+                  <div className="mb-8 px-4 py-3 hover:bg-neutral-750">
+                    <InputLanguageDistribution
+                      language={selectedLanguage}
+                      setLanguage={setSelectedLanguage}
+                    ></InputLanguageDistribution>
+                  </div>{" "}
+                  <DecryptCaesar
+                    title="Caesar Cipher decryption"
+                    text={encryptedTextCaesarCipher}
+                    distribution={
+                      STD_ASCII_FREQ_Distributions[selectedLanguage]
+                    }
+                    onDecrypt={setDecryptedTextCaesarCipher}
+                  ></DecryptCaesar>
+                </section>
+              </div>
+              {/* <Accordion defaultValue={[]}>
+                <AccordionItem value="item-5">
+                  <AccordionTrigger className="border border-neutral-700 bg-neutral-900 px-4 py-3 hover:bg-neutral-750"></AccordionTrigger>
+                  <AccordionContent className="border-x border-b border-neutral-700 bg-neutral-950 p-4"></AccordionContent>
+                </AccordionItem>
+              </Accordion> */}
+              {/* <Accordion defaultValue={[]}>
+                <AccordionItem value="item-5">
+                  <AccordionTrigger className="border border-neutral-700 bg-neutral-800 px-4 py-3 hover:bg-neutral-750">
+                    <section className="space-y-2 text-left">
+                      <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                        5.3 Caesar Cipher - Analisys
+                      </h3>
+                      <p className="text-xs leading-relaxed text-neutral-400">
+                        Cipher identification, shifts, key length and columnar
+                        distributions.
+                      </p>
+                    </section>
+                  </AccordionTrigger>
+                  <AccordionContent className="border-x border-b border-neutral-700 bg-neutral-950 p-4">
+                    {" "}
+                    <DecryptCaesarAnalyzer
+                      text={encryptedTextCaesarCipher}
+                      cipherText={encryptedTextCaesarCipher}
+                      distribution={STD_ASCII_FREQ_Distributions.english}
+                    ></DecryptCaesarAnalyzer>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion> */}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+
+        {/* 6. Cipher */}
+        <Accordion defaultValue={[]}>
+          <AccordionItem value="item-5">
+            <AccordionTrigger className="border border-neutral-700 bg-neutral-800 px-4 py-3 hover:bg-neutral-750">
+              <section className="space-y-2 text-left">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-100">
+                  6. Cipher analysis
+                </h3>
+                <p className="text-xs leading-relaxed text-neutral-400">
+                  Cipher identification, shifts, key length and columnar
+                  distributions.
+                </p>
+              </section>
+            </AccordionTrigger>
+            <AccordionContent className="border-x border-b border-neutral-700 bg-neutral-950 p-4"></AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </div>
     </div>
   );
 }
